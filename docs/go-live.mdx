@@ -1,7 +1,7 @@
 ---
-title: "Launch Your AddisPay Integration in Production"
+title: "Go Live with AddisPay: Switch to Production Payments"
 sidebarTitle: "Go Live"
-description: "Complete your business profile, request production access, and switch from sandbox to live payments with AddisPay."
+description: "Complete your business profile, request production access, and switch your AddisPay integration from sandbox to live payments in a few steps."
 ---
 
 Once your integration is fully tested in the sandbox, you can request production access. AddisPay's team reviews your business profile before granting live credentials, so make sure everything is in order before you apply.
@@ -78,14 +78,14 @@ Confirm all of the following before you submit your production access request:
 
 Use this checklist as a final review before you open your integration to real users:
 
-<Check>All sandbox payment flows (success, failure, cancellation) have been tested</Check>
-<Check>All callback URLs use HTTPS and are publicly accessible</Check>
-<Check>Webhook handler is deployed and returns `200 OK`</Check>
-<Check>Production API key is stored in an environment variable, not in source code</Check>
-<Check>Base URL is set to `https://api.addispay.et`</Check>
-<Check>Error handling covers declined payments, network timeouts, and unexpected callbacks</Check>
-<Check>A live test transaction has been processed and verified end-to-end</Check>
-<Check>Monitoring and alerting are in place for payment failures</Check>
+- All sandbox payment flows (success, failure, cancellation) have been tested
+- All callback URLs use HTTPS and are publicly accessible
+- Webhook handler is deployed and returns `200 OK`
+- Production API key is stored in an environment variable, not in source code
+- Base URL is set to `https://api.addispay.et`
+- Error handling covers declined payments, network timeouts, and unexpected callbacks
+- A live test transaction has been processed and verified end-to-end
+- Monitoring and alerting are in place for payment failures
 
 <CardGroup cols={2}>
   <Card title="Sandbox Testing" icon="flask" href="/docs/sandbox">

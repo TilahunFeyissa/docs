@@ -1,7 +1,7 @@
 ---
-title: "POST /checkout-api/v1/create-order"
+title: "Create Payment Order | POST /checkout-api/v1/create-order"
 sidebarTitle: "Create Order"
-description: "Create a new payment order. Returns a checkout_url and uuid for redirecting the customer to complete payment."
+description: "Create a new payment order with AddisPay and receive a checkout_url and uuid. Use these to redirect customers via Hosted Checkout or begin Custom Checkout."
 ---
 
 Use this endpoint to create a new payment order. AddisPay returns a `checkout_url` and a `uuid` that you use to send your customer to the payment page. For **Hosted Checkout**, redirect the customer directly to the combined URL. For **Custom Checkout**, pass the `uuid` to the [Initiate Payment](/api-reference/initiate-payment) endpoint after collecting payment details in your own UI.

@@ -1,10 +1,10 @@
 ---
-title: "Authenticate Requests to the AddisPay API"
+title: "AddisPay API Authentication: API Keys and Security"
 sidebarTitle: "Authentication"
-description: "AddisPay uses API keys for authentication. Learn how to get your key, pass it in requests, and keep it secure."
+description: "Authenticate your AddisPay API calls with an API key. Get your key from the dashboard, pass it in the apikey header, and handle 401 authentication errors."
 ---
 
-AddisPay authenticates every request using an API key. You pass your key in the `apikey` header on each request — no OAuth flows, no token exchanges. If the key is missing or invalid, the API rejects the request immediately.
+AddisPay authenticates every request using an API key. You pass your key in the `apikey` header on each request — no extra setup required. If the key is missing or invalid, the API rejects the request immediately.
 
 ## Getting Your API Key
 

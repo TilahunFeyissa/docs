@@ -1,7 +1,7 @@
 ---
-title: "Handle Payment Events with Webhooks"
+title: "Set Up Webhooks for AddisPay Payment Notifications"
 sidebarTitle: "Webhooks"
-description: "Receive real-time payment status notifications from AddisPay. Set up a webhook endpoint to reliably track payment events."
+description: "Receive real-time payment status notifications from AddisPay. Learn how to set up a webhook endpoint to reliably track and respond to payment events."
 ---
 
 Webhooks are server-to-server HTTP callbacks that AddisPay fires whenever a payment event occurs. When a customer completes, fails, or cancels a payment, AddisPay sends an HTTP `POST` request directly to your server — no browser involvement required. This makes webhooks the most reliable way to track payment outcomes, because they work even if the customer closes their browser, loses their connection, or navigates away before being redirected back to your site.
@@ -84,7 +84,7 @@ Set all four URLs when creating an order so that every possible outcome is handl
   <Step title="Test Your Webhook in the Sandbox">
     Use the UAT environment at `https://uat.api.addispay.et` to trigger real webhook deliveries against your development server. Complete test payments using the sandbox credentials from your AddisPay Dashboard, and confirm that your endpoint receives the callback, processes the payload, and returns `200`.
 
-    If your local server isn't publicly accessible, use a tunnelling tool like [ngrok](https://ngrok.com) to expose it temporarily so AddisPay can reach it during testing.
+    Your webhook endpoint must be reachable over the public internet via HTTPS. During development, deploy your handler to a staging server or use any tunnelling tool of your choice to expose your local server at a temporary public HTTPS URL.
   </Step>
 </Steps>
 

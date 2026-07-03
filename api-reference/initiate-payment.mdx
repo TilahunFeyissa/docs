@@ -1,7 +1,7 @@
 ---
-title: "POST /checkout-api/v1/initiate-payment"
+title: "Initiate Payment | POST /checkout-api/v1/initiate-payment"
 sidebarTitle: "Initiate Payment"
-description: "Initiate the payment for a previously created order. Used in the Custom Checkout flow to process payment details."
+description: "Submit collected payment details to AddisPay to process a transaction in the Custom Checkout flow. Requires the uuid from a previously created order."
 ---
 
 This endpoint is part of the **Custom Checkout** flow. After you call [Create Order](/api-reference/create-order) and collect the customer's payment details in your own UI, call this endpoint to submit those details and process the payment. AddisPay handles the transaction and redirects the customer to the `success_url` or `error_url` you configured when creating the order.
