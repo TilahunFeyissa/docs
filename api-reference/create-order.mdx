@@ -1,0 +1,191 @@
+---
+title: "POST /checkout-api/v1/create-order"
+sidebarTitle: "Create Order"
+description: "Create a new payment order. Returns a checkout_url and uuid for redirecting the customer to complete payment."
+---
+
+Use this endpoint to create a new payment order. AddisPay returns a `checkout_url` and a `uuid` that you use to send your customer to the payment page. For **Hosted Checkout**, redirect the customer directly to the combined URL. For **Custom Checkout**, pass the `uuid` to the [Initiate Payment](/api-reference/initiate-payment) endpoint after collecting payment details in your own UI.
+
+## Endpoint
+
+```http
+POST /checkout-api/v1/create-order
+```
+
+<Note>
+  **Base URLs**
+  - UAT (testing): `https://uat.api.addispay.et`
+  - Production: `https://api.addispay.et`
+</Note>
+
+## Request Headers
+
+| Header         | Value              |
+| -------------- | ------------------ |
+| `Content-Type` | `application/json` |
+| `apikey`       | Your API key       |
+
+## Request Body
+
+<ParamField body="tx_ref" type="string" required>
+  A unique reference for this transaction. You generate this value — it must be
+  unique across all your orders. AddisPay rejects duplicate values with a `409`
+  error.
+</ParamField>
+
+<ParamField body="total_amount" type="string" required>
+  The total amount to charge the customer (e.g. `"150.00"`). Pass the value as
+  a string.
+</ParamField>
+
+<ParamField body="nonce" type="string" required>
+  A unique identifier for this payment request. Use a UUID or another
+  sufficiently random value to prevent replay attacks.
+</ParamField>
+
+<ParamField body="order_detail" type="object" required>
+  Key-value pairs containing metadata about the order (e.g. product IDs, SKUs,
+  internal references). Pass an empty object `{}` if you have no additional
+  metadata.
+</ParamField>
+
+<ParamField body="redirect_url" type="string">
+  The URL AddisPay redirects the customer to after a successful payment. Used
+  in the Hosted Checkout flow as the primary return destination.
+</ParamField>
+
+<ParamField body="cancel_url" type="string">
+  The callback URL AddisPay calls when the customer cancels the payment.
+</ParamField>
+
+<ParamField body="success_url" type="string">
+  The callback URL AddisPay calls when the payment completes successfully.
+</ParamField>
+
+<ParamField body="error_url" type="string">
+  The callback URL AddisPay calls when the payment encounters an error.
+</ParamField>
+
+<ParamField body="order_reason" type="string">
+  A short description of the reason for this order (e.g. `"Product purchase"`
+  or `"Service subscription"`).
+</ParamField>
+
+<ParamField body="currency" type="string">
+  The currency for the payment. Use the ISO 4217 currency code (e.g. `"ETB"`
+  for Ethiopian Birr).
+</ParamField>
+
+<ParamField body="email" type="string">
+  The payer's email address.
+</ParamField>
+
+<ParamField body="first_name" type="string">
+  The payer's first name.
+</ParamField>
+
+<ParamField body="last_name" type="string">
+  The payer's last name.
+</ParamField>
+
+<ParamField body="phone_number" type="string">
+  The payer's phone number in international format (e.g. `"+251944567890"`).
+</ParamField>
+
+<ParamField body="session_expired" type="string">
+  The session expiration time for this payment. After this time, the checkout
+  session becomes invalid.
+</ParamField>
+
+<ParamField body="message" type="string">
+  An additional message or note regarding the payment. This is passed through
+  to your configured callback URLs.
+</ParamField>
+
+## Example Request
+
+```javascript create-order.js
+const BASE_URL = "https://uat.api.addispay.et";
+
+const response = await fetch(`${BASE_URL}/checkout-api/v1/create-order`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    apikey: "YOUR_API_KEY",
+  },
+  body: JSON.stringify({
+    tx_ref: "ORDER-" + Date.now(),
+    total_amount: "150.00",
+    currency: "ETB",
+    nonce: crypto.randomUUID(),
+    first_name: "Hanna",
+    last_name: "Girma",
+    email: "hanna@example.com",
+    phone_number: "+251944567890",
+    order_reason: "Product purchase",
+    redirect_url: "https://yoursite.com/payment/return",
+    success_url: "https://yoursite.com/payment/success",
+    error_url: "https://yoursite.com/payment/error",
+    cancel_url: "https://yoursite.com/payment/cancel",
+    order_detail: { product_id: "SKU-001" },
+  }),
+});
+
+const data = await response.json();
+// data.checkout_url — the base checkout URL
+// data.uuid         — unique payment identifier
+```
+
+## Response
+
+A successful request returns HTTP `200` with the following fields:
+
+<ResponseField name="checkout_url" type="string">
+  The AddisPay hosted checkout base URL. Combine this with the `uuid` to build
+  the full redirect URL for Hosted Checkout.
+</ResponseField>
+
+<ResponseField name="uuid" type="string">
+  A unique identifier for this payment order. Use this value to redirect
+  customers (Hosted Checkout) or to call the Initiate Payment endpoint (Custom
+  Checkout).
+</ResponseField>
+
+```json 200 OK
+{
+  "checkout_url": "https://checkout.addispay.et/pay",
+  "uuid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+}
+```
+
+## Using the Response
+
+How you use `checkout_url` and `uuid` depends on your integration type:
+
+<CardGroup cols={2}>
+  <Card title="Hosted Checkout" icon="arrow-up-right-from-square">
+    Redirect your customer to the full checkout URL:
+
+    ```
+    https://checkout.addispay.et/pay/a1b2c3d4-e5f6-7890-abcd-ef1234567890
+    ```
+
+    Construct this by appending `/{uuid}` to the `checkout_url` value.
+
+  </Card>
+  <Card title="Custom Checkout" icon="code">
+    Collect payment details in your own UI, then pass the `uuid` to the
+    [Initiate Payment](/api-reference/initiate-payment) endpoint to process
+    the transaction.
+  </Card>
+</CardGroup>
+
+## Error Responses
+
+| Status | Cause                                                              |
+| ------ | ------------------------------------------------------------------ |
+| `401`  | Invalid or missing API key in the `apikey` header                  |
+| `409`  | Duplicate `tx_ref` — each transaction reference must be unique     |
+| `400`  | Missing one or more required fields in the request body            |
+
+See the [Error Reference](/api-reference/errors) for full details on error response shapes and how to handle them.

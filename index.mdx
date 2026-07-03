@@ -1,20 +1,55 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "AddisPay Developer Portal"
+sidebarTitle: "Home"
+description: "Accept payments in Ethiopia with AddisPay. Explore guides, API reference, and code examples to integrate in minutes."
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+Welcome to the AddisPay Developer Portal — your complete resource for integrating Ethiopia's leading payment gateway into your application. Whether you're a startup launching your first product or an enterprise scaling to millions of transactions, this portal covers everything you need: API references, step-by-step integration guides, webhook event handling, sandbox testing, and code examples across popular languages. AddisPay lets you accept cards, mobile money, and bank transfers through a single, unified REST API — so you can focus on building, not plumbing.
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+<CardGroup cols={3}>
+  <Card title="Quick Start" icon="rocket" href="/docs/quickstart">
+    Get your API keys and make your first payment request in minutes.
+  </Card>
+  <Card title="Hosted Checkout" icon="window" href="/docs/hosted-checkout">
+    Redirect users to a secure AddisPay-hosted payment page with zero UI work.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Explore every endpoint, parameter, and response shape in the full API reference.
+  </Card>
+</CardGroup>
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+## Start Integrating
+
+<Steps>
+  <Step title="Create an Account">
+    Sign up for a free merchant account at the [AddisPay UAT Dashboard](https://uat.dashboard.addispay.et/signup) to access the sandbox environment.
+  </Step>
+  <Step title="Get Your API Key">
+    After logging in, navigate to **Settings → API Keys** in your dashboard and copy your secret key to authenticate requests.
+  </Step>
+  <Step title="Choose Your Checkout Method">
+    Decide between **Hosted Checkout** (redirect to an AddisPay-managed page) or **Custom Checkout** (build your own UI with our API) based on your integration needs.
+  </Step>
+  <Step title="Test in Sandbox, Then Go Live">
+    Use the sandbox environment and test credentials to simulate payments, then flip your keys to production when you're ready to accept real transactions.
+  </Step>
+</Steps>
+
+<Note>
+  Your sandbox API keys and live API keys are separate. Never use live keys during testing, and never ship sandbox keys to production.
+</Note>
+
+<CardGroup cols={2}>
+  <Card title="Custom Checkout" icon="palette" href="/docs/custom-checkout">
+    Build a fully branded payment UI using AddisPay's API directly.
+  </Card>
+  <Card title="Webhooks" icon="webhook" href="/docs/webhooks">
+    Receive real-time event notifications when payments succeed, fail, or are refunded.
+  </Card>
+  <Card title="Sandbox Testing" icon="flask" href="/docs/sandbox">
+    Simulate every payment scenario using test cards and mock mobile money flows.
+  </Card>
+  <Card title="Errors & Troubleshooting" icon="triangle-exclamation" href="/api-reference/errors">
+    Understand error codes and resolve integration issues quickly.
+  </Card>
+</CardGroup>

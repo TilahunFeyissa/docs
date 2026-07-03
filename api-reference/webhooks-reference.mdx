@@ -1,0 +1,141 @@
+---
+title: "AddisPay Webhook Callback Reference"
+sidebarTitle: "Webhooks Reference"
+description: "Reference for AddisPay's webhook callbacks. Understand the callback URLs, event types, and payload structure."
+---
+
+AddisPay sends HTTP callbacks to the URLs you specify when creating a payment order. These callbacks deliver real-time payment status updates directly to your server, allowing you to fulfill orders, update records, and notify customers as soon as a payment event occurs — without polling the API.
+
+## Callback URL Types
+
+You configure four callback URLs per payment order, each triggered by a distinct event in the payment lifecycle:
+
+| Callback Field | When It's Called | Use Case |
+|---|---|---|
+| `success_url` | Payment completes successfully | Fulfill the order, send a confirmation email |
+| `error_url` | Payment fails or encounters an error | Notify the user, allow them to retry |
+| `cancel_url` | User cancels the payment | Restore the cart, show a cancellation message |
+| `redirect_url` | After the payment flow ends | General redirect regardless of outcome |
+
+## Configuring Callbacks
+
+You set all callback URLs in the request body when you call the [Create Order](/api-reference/create-order) endpoint. There is no separate webhook registration step — the URLs travel with the order.
+
+```javascript configure-callbacks.js
+body: JSON.stringify({
+  // ... other fields
+  redirect_url: "https://yoursite.com/payment/return",
+  success_url: "https://yoursite.com/payment/success",
+  error_url: "https://yoursite.com/payment/error",
+  cancel_url: "https://yoursite.com/payment/cancel",
+})
+```
+
+Ensure each URL is publicly reachable from the internet. AddisPay's servers must be able to make an outbound POST request to your endpoint, so `localhost` addresses will not work in production.
+
+## Callback Payload
+
+AddisPay sends a POST request with a JSON body to the appropriate callback URL when a payment event occurs. The payload contains the following fields:
+
+<ResponseField name="tx_ref" type="string">
+  Your original transaction reference, exactly as you submitted it when creating the order. Use this to look up the corresponding order in your database.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  The outcome of the payment. Possible values are `"success"`, `"failed"`, or `"cancelled"`.
+</ResponseField>
+
+<ResponseField name="amount" type="string">
+  The amount involved in the payment transaction.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  The currency in which the payment was processed (for example, `"ETB"`).
+</ResponseField>
+
+<ResponseField name="uuid" type="string">
+  AddisPay's internal unique identifier for this payment. Store this alongside your own records for reconciliation and support queries.
+</ResponseField>
+
+**Example — successful payment callback:**
+
+```json Successful payment callback
+{
+  "tx_ref": "ORDER-1710000000000",
+  "status": "success",
+  "amount": "150.00",
+  "currency": "ETB",
+  "uuid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+}
+```
+
+## Handling Callbacks
+
+The example below shows a complete Express.js handler that receives AddisPay callbacks, processes each payment status, and responds correctly:
+
+```javascript webhook-handler.js
+app.post("/webhooks/addispay", express.json(), async (req, res) => {
+  const { tx_ref, status, amount, currency, uuid } = req.body;
+
+  try {
+    switch (status) {
+      case "success":
+        await fulfillOrder(tx_ref, { amount, currency, uuid });
+        break;
+      case "failed":
+        await markOrderFailed(tx_ref);
+        break;
+      case "cancelled":
+        await markOrderCancelled(tx_ref);
+        break;
+    }
+
+    // Always respond 200 to acknowledge receipt
+    res.status(200).json({ received: true });
+  } catch (error) {
+    // Log but still return 200 to prevent redelivery loops
+    console.error("Webhook processing error:", error);
+    res.status(200).json({ received: true });
+  }
+});
+```
+
+Key points from this handler:
+- **Always return HTTP 200**, even when your own processing throws an error. This prevents AddisPay from treating the delivery as failed and re-sending indefinitely.
+- **Log errors internally** rather than propagating them as non-200 responses.
+- **Use a `switch` on `status`** to route each event to the correct business logic.
+
+## Idempotency
+
+AddisPay may deliver the same callback more than once — for example, if your server was temporarily unreachable or returned a non-200 response before you corrected it. Your callback handler must be **idempotent**: processing the same event twice should produce the same result as processing it once.
+
+To implement idempotency:
+1. When you receive a callback, check whether you have already processed a payment with that `tx_ref`.
+2. If yes, skip processing and return `200` immediately.
+3. If no, process the event and then record the `tx_ref` as handled in your database.
+
+```javascript idempotency-check.js
+const alreadyProcessed = await db.payments.findOne({ tx_ref });
+if (alreadyProcessed) {
+  return res.status(200).json({ received: true });
+}
+
+// Process the event, then mark as handled
+await processPayment(tx_ref, status);
+await db.payments.insertOne({ tx_ref, status, processedAt: new Date() });
+```
+
+<Warning>
+  Your callback endpoint must return HTTP 200 to acknowledge receipt. Non-200 responses signal to AddisPay that delivery failed and may trigger retries, potentially causing your handler to process the same event multiple times.
+</Warning>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Webhooks Guide" icon="webhook" href="/docs/webhooks">
+    A step-by-step guide to setting up and testing AddisPay webhooks in your integration.
+  </Card>
+  <Card title="Create Order" icon="circle-plus" href="/api-reference/create-order">
+    Full reference for the Create Order endpoint, including all callback URL fields.
+  </Card>
+</CardGroup>

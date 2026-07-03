@@ -1,0 +1,136 @@
+---
+title: "Get Started with AddisPay Payments"
+sidebarTitle: "Quick Start"
+description: "Sign up, grab your API key, and create your first payment order with AddisPay in under 10 minutes."
+---
+
+<Steps>
+  <Step title="Sign Up and Get API Credentials">
+    Before you can make API calls, you need a merchant account and an API key.
+
+    1. **Create your account** — Visit [www.addispay.et](https://www.addispay.et) and complete the merchant sign-up form with your email address, company details, and contact information.
+    2. **Log in to the UAT dashboard** — Once registered, sign in at [uat.dashboard.addispay.et](https://uat.dashboard.addispay.et). The UAT dashboard is your sandbox control panel for development and testing.
+    3. **Retrieve your API key** — Inside the dashboard, navigate to the **API Section** or **Developer Settings**. Your API key is listed there. Copy it and keep it somewhere safe.
+
+    <Warning>
+      Store your API key securely. Never commit it to version control or expose it in client-side code. Anyone with your API key can initiate payment orders on your behalf.
+    </Warning>
+  </Step>
+
+  <Step title="Choose Your Integration Method">
+    AddisPay offers two integration paths. Pick the one that matches how much control you want over the payment UI.
+
+    <CardGroup cols={2}>
+      <Card title="Hosted Checkout" icon="window" href="/docs/hosted-checkout">
+        Redirect users to AddisPay's secure, pre-built payment page. The simplest way to go live — AddisPay handles the UI and all PCI scope.
+      </Card>
+      <Card title="Custom Checkout" icon="palette" href="/docs/custom-checkout">
+        Build your own payment form and control every pixel of the experience. Uses the same underlying API; requires more implementation work.
+      </Card>
+    </CardGroup>
+
+    Not sure which to pick? Start with Hosted Checkout. You can migrate to Custom Checkout later without changing your order-creation logic.
+  </Step>
+
+  <Step title="Create Your First Order">
+    Both integration methods start the same way: send a `POST` request to `/checkout-api/v1/create-order` with your order details. The API returns a `checkout_url` and a `uuid` you'll use to redirect the customer.
+
+    Your UAT base URL is `https://uat.api.addispay.et`. Pass your API key in the `apikey` request header.
+
+    <CodeGroup>
+      ```javascript Create an order [title="Create an order"] [filename="create-order.js"]
+      const baseUrl = "https://uat.api.addispay.et";
+      const apiKey = "YOUR_API_KEY";
+
+      const response = await fetch(`${baseUrl}/checkout-api/v1/create-order`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": apiKey
+        },
+        body: JSON.stringify({
+          tx_ref: "TXN-001-" + Date.now(),
+          total_amount: "100.00",
+          currency: "ETB",
+          nonce: crypto.randomUUID(),
+          first_name: "Abebe",
+          last_name: "Kebede",
+          email: "abebe@example.com",
+          phone_number: "+251911234567",
+          order_reason: "Order payment",
+          redirect_url: "https://yoursite.com/payment/complete",
+          success_url: "https://yoursite.com/payment/success",
+          error_url: "https://yoursite.com/payment/error",
+          cancel_url: "https://yoursite.com/payment/cancel",
+          order_detail: {}
+        })
+      });
+
+      const data = await response.json();
+      const { checkout_url, uuid } = data;
+      console.log(`Redirect user to: ${checkout_url}/${uuid}`);
+      ```
+    </CodeGroup>
+
+    A successful response includes a `checkout_url` and a `uuid`. Concatenate them — `{checkout_url}/{uuid}` — and redirect your user to that URL to complete payment.
+
+    | Field | Description |
+    |---|---|
+    | `tx_ref` | Your unique transaction reference. Use it to reconcile payments on your side. |
+    | `total_amount` | The amount to charge, as a string with two decimal places. |
+    | `currency` | Always `ETB` (Ethiopian Birr) for domestic transactions. |
+    | `nonce` | A unique random string per request — prevents duplicate submissions. |
+    | `redirect_url` | Where AddisPay sends the user after the payment flow ends. |
+    | `success_url` | Callback URL AddisPay POSTs to when a payment succeeds. |
+    | `error_url` | Callback URL AddisPay POSTs to when a payment fails. |
+    | `cancel_url` | Callback URL AddisPay POSTs to when a user cancels. |
+  </Step>
+
+  <Step title="Test in Sandbox">
+    The sandbox environment at `uat.api.addispay.et` is identical to production in behavior but moves no real money. Use it to validate your entire payment flow end-to-end before you request production access.
+
+    Work through the following checklist before moving on:
+
+    - [ ] Successful order creation returns a valid `checkout_url` and `uuid`.
+    - [ ] Redirecting to `{checkout_url}/{uuid}` opens the AddisPay payment page.
+    - [ ] Completing a test payment triggers a callback to your `success_url`.
+    - [ ] Simulating a failure triggers a callback to your `error_url`.
+    - [ ] Cancelling a payment triggers a callback to your `cancel_url`.
+
+    <Tip>
+      Set up a webhook endpoint to receive real-time payment notifications without relying on redirects. Redirects can fail if a user closes their browser mid-flow, but a webhook will still fire reliably.
+    </Tip>
+  </Step>
+
+  <Step title="Go Live">
+    Once you've validated your integration in the sandbox, you're ready to request production access.
+
+    1. **Complete your business profile** — Log in to the dashboard and fill in all required business information under your account settings.
+    2. **Request production access** — Submit a production access request through the dashboard. The AddisPay team will review your application and notify you once it's approved.
+    3. **Switch your API endpoint** — After approval, replace `uat.api.addispay.et` with `api.addispay.et` in your configuration. Update your API key to the production key shown in your live dashboard.
+
+    ```diff
+    - const baseUrl = "https://uat.api.addispay.et";
+    + const baseUrl = "https://api.addispay.et";
+    ```
+
+    See the [Go Live guide](/docs/go-live) for the full checklist, including webhook signing verification, error handling recommendations, and production credential rotation procedures.
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Hosted Checkout" icon="window" href="/docs/hosted-checkout">
+    Follow the step-by-step guide to redirect users to AddisPay's secure payment page.
+  </Card>
+  <Card title="Custom Checkout" icon="palette" href="/docs/custom-checkout">
+    Build a fully branded checkout experience using the AddisPay API directly.
+  </Card>
+  <Card title="Webhooks" icon="webhook" href="/docs/webhooks">
+    Learn how to receive and verify real-time payment event notifications.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Explore the full API — every endpoint, parameter, and response schema documented.
+  </Card>
+</CardGroup>

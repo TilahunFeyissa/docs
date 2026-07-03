@@ -1,0 +1,91 @@
+---
+title: "Test Payments in the AddisPay Sandbox"
+sidebarTitle: "Sandbox Testing"
+description: "Use AddisPay's UAT sandbox environment to test your integration without processing real payments."
+---
+
+The AddisPay sandbox is an isolated UAT (User Acceptance Testing) environment that mirrors production behavior. Use it to build and verify your full payment flow — from order creation to callback handling — without moving real money or affecting live data.
+
+## Sandbox Credentials
+
+Sign in to the UAT dashboard to generate your sandbox API keys:
+
+| Resource       | URL                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------- |
+| UAT Dashboard  | [uat.dashboard.addispay.et](https://uat.dashboard.addispay.et)                        |
+| UAT Base URL   | `https://uat.api.addispay.et`                                                         |
+
+Once logged in, navigate to the **API / Developer Settings** section to create and copy your sandbox API key.
+
+<Note>
+  Sandbox API keys are separate from production keys. Do not use production keys in the sandbox.
+</Note>
+
+## Making a Test Request
+
+The example below creates a test order against the sandbox endpoint. Replace `YOUR_UAT_API_KEY` with the key you retrieved from the UAT dashboard.
+
+```javascript test-order.js
+const BASE_URL = "https://uat.api.addispay.et";
+const API_KEY = "YOUR_UAT_API_KEY";
+
+const response = await fetch(`${BASE_URL}/checkout-api/v1/create-order`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "apikey": API_KEY
+  },
+  body: JSON.stringify({
+    tx_ref: "TEST-" + Date.now(),
+    total_amount: "10.00",
+    currency: "ETB",
+    nonce: crypto.randomUUID(),
+    first_name: "Test",
+    last_name: "User",
+    email: "test@example.com",
+    phone_number: "+251900000000",
+    order_reason: "Sandbox test",
+    redirect_url: "https://yoursite.com/payment/return",
+    success_url: "https://yoursite.com/payment/success",
+    error_url: "https://yoursite.com/payment/error",
+    cancel_url: "https://yoursite.com/payment/cancel",
+    order_detail: {}
+  })
+});
+
+const data = await response.json();
+console.log(data);
+```
+
+A successful response returns a checkout URL. Redirect your user to that URL to walk through the sandbox payment flow.
+
+## What to Test
+
+Work through each scenario below before requesting production access. Every item should behave exactly as your users will experience it in production.
+
+- **Successful payment flow** — the user completes a payment and your `success_url` is called with the expected parameters
+- **Failed payment flow** — a payment is declined and your `error_url` is called correctly
+- **Cancelled payment** — the user abandons the checkout and your `cancel_url` is triggered
+- **Webhook delivery** — your webhook handler receives callbacks, validates them, and responds with `200 OK`
+- **Order fulfillment logic** — your backend correctly provisions or fulfills the order after a successful callback
+- **Edge cases** — duplicate `tx_ref` values are rejected, and expired sessions are handled gracefully without breaking your UI
+
+## Sandbox vs Production Differences
+
+The sandbox and production environments share the same API contract — request shapes, response formats, and callback behavior are identical. The only things that differ are:
+
+| Setting    | Sandbox                          | Production                   |
+| ---------- | -------------------------------- | ---------------------------- |
+| Base URL   | `https://uat.api.addispay.et`    | `https://api.addispay.et`    |
+| API Key    | Your UAT API key                 | Your production API key      |
+| Payments   | Simulated — no real money moved  | Live — real transactions     |
+
+No code changes beyond those two values are required when you switch environments.
+
+<Tip>
+  When you're ready to move to production, see the [Go Live guide](/docs/go-live) for the approval steps.
+</Tip>
+
+<Card title="Go Live" icon="rocket" href="/docs/go-live">
+  Request production access and switch your integration to live payments.
+</Card>

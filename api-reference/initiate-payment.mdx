@@ -1,0 +1,93 @@
+---
+title: "POST /checkout-api/v1/initiate-payment"
+sidebarTitle: "Initiate Payment"
+description: "Initiate the payment for a previously created order. Used in the Custom Checkout flow to process payment details."
+---
+
+This endpoint is part of the **Custom Checkout** flow. After you call [Create Order](/api-reference/create-order) and collect the customer's payment details in your own UI, call this endpoint to submit those details and process the payment. AddisPay handles the transaction and redirects the customer to the `success_url` or `error_url` you configured when creating the order.
+
+## Endpoint
+
+```http
+POST /checkout-api/v1/initiate-payment
+```
+
+<Note>
+  **Base URLs**
+  - UAT (testing): `https://uat.api.addispay.et`
+  - Production: `https://api.addispay.et`
+</Note>
+
+## Request Headers
+
+| Header         | Value              |
+| -------------- | ------------------ |
+| `Content-Type` | `application/json` |
+| `apikey`       | Your API key       |
+
+## Request Body
+
+<ParamField body="uuid" type="string" required>
+  The `uuid` returned from the [Create Order](/api-reference/create-order)
+  endpoint. This ties the payment attempt to the order you already created.
+</ParamField>
+
+<ParamField body="payment_method" type="string" required>
+  The payment method the customer selected. Accepted values are `"card"`,
+  `"mobile_money"`, or `"bank_transfer"`.
+</ParamField>
+
+<Note>
+  Additional fields may be required depending on the `payment_method` you
+  specify. For example, card payments require card number and expiry details,
+  while mobile money requires the customer's wallet number. Refer to the
+  method-specific guides for the full field list.
+</Note>
+
+## Example Request
+
+```javascript initiate-payment.js
+const BASE_URL = "https://uat.api.addispay.et";
+
+const response = await fetch(`${BASE_URL}/checkout-api/v1/initiate-payment`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    apikey: "YOUR_API_KEY",
+  },
+  body: JSON.stringify({
+    uuid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    payment_method: "mobile_money",
+  }),
+});
+
+const result = await response.json();
+```
+
+## Response
+
+AddisPay processes the payment and routes the customer based on the outcome:
+
+- **Success** — the customer is redirected to the `success_url` you set in the original Create Order request.
+- **Failure** — the customer is redirected to the `error_url` you set in the original Create Order request.
+
+Make sure both callback URLs are set when you call [Create Order](/api-reference/create-order), otherwise AddisPay has no destination to send the customer after the transaction completes.
+
+<Warning>
+  Use this endpoint only in the **Custom Checkout** flow. For Hosted Checkout,
+  redirect your customer to the `checkout_url` returned by Create Order instead
+  — AddisPay handles the entire payment UI on your behalf.
+</Warning>
+
+---
+
+Ready to build the full Custom Checkout experience? The integration guide walks you through every step — from rendering the payment form to handling the post-payment redirect.
+
+<Card
+  title="Custom Checkout Integration Guide"
+  icon="paintbrush"
+  href="/docs/custom-checkout"
+>
+  Learn how to collect payment details in your own UI and use this endpoint to
+  complete the transaction.
+</Card>

@@ -1,0 +1,92 @@
+---
+title: "Authenticate Requests to the AddisPay API"
+sidebarTitle: "Authentication"
+description: "AddisPay uses API keys for authentication. Learn how to get your key, pass it in requests, and keep it secure."
+---
+
+AddisPay authenticates every request using an API key. You pass your key in the `apikey` header on each request — no OAuth flows, no token exchanges. If the key is missing or invalid, the API rejects the request immediately.
+
+## Getting Your API Key
+
+<Steps>
+  <Step title="Sign in to your dashboard">
+    Open your AddisPay dashboard in a browser. For the UAT (sandbox) environment, go to [https://uat.dashboard.addispay.et](https://uat.dashboard.addispay.et). For Production, use your production dashboard URL.
+  </Step>
+  <Step title="Navigate to API / Developer Settings">
+    Once signed in, look for the **API** or **Developer Settings** section in the sidebar or account menu. This is where your credentials are managed.
+  </Step>
+  <Step title="Copy your API key">
+    Your API key is displayed on the credentials page. Click the copy icon or select the key and copy it to your clipboard. Store it somewhere safe — you will need it for every request.
+  </Step>
+</Steps>
+
+<Warning>
+  Treat your API key like a password. Anyone who has it can make authenticated requests on your behalf. If you suspect your key has been compromised, regenerate it immediately from the dashboard and update all services that use it.
+</Warning>
+
+## Using Your API Key
+
+Pass your API key in the `apikey` header of every request. There is no Bearer prefix or other wrapper — just the raw key value.
+
+```javascript auth-example.js
+const response = await fetch("https://uat.api.addispay.et/checkout-api/v1/create-order", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "apikey": "YOUR_API_KEY"   // Pass your API key here
+  },
+  body: JSON.stringify({ /* order payload */ })
+});
+
+const data = await response.json();
+console.log(data.checkout_url); // Redirect your customer to this URL
+console.log(data.uuid);         // Store this to track the order
+```
+
+The equivalent raw HTTP request looks like this:
+
+```http
+POST /checkout-api/v1/create-order HTTP/1.1
+Host: uat.api.addispay.et
+Content-Type: application/json
+apikey: YOUR_API_KEY
+```
+
+Replace `YOUR_API_KEY` with the key you copied from your dashboard. All other request headers and the body structure depend on the specific endpoint you are calling.
+
+## UAT vs Production Keys
+
+AddisPay issues separate API keys for each environment. Your UAT key only works against `https://uat.api.addispay.et`, and your Production key only works against `https://api.addispay.et`. Using the wrong key for an environment will result in an authentication error.
+
+| Environment | Dashboard | Base URL |
+|---|---|---|
+| UAT (Sandbox) | [uat.dashboard.addispay.et](https://uat.dashboard.addispay.et) | `https://uat.api.addispay.et` |
+| Production | Your production dashboard | `https://api.addispay.et` |
+
+Use the UAT environment for all development and testing so that no real money moves. Promote to Production only when your integration is complete and validated.
+
+## Security Best Practices
+
+Keep your API keys out of reach of attackers by following these rules:
+
+- **Use environment variables.** Never hardcode an API key in your source code. Load it at runtime from an environment variable (e.g. `process.env.ADDISPAY_API_KEY`).
+- **Keep keys server-side.** Never include your API key in client-side JavaScript, mobile app binaries, or any code that ships to end users. Anyone who can inspect that code can steal your key.
+- **Restrict key exposure.** Only the server-side service that calls AddisPay should ever see the key. Do not pass it through front-end proxies or log it.
+- **Rotate compromised keys immediately.** If you accidentally commit a key to a public repository, paste it in a chat, or otherwise expose it, regenerate it from the dashboard right away and update all affected services.
+
+## Authentication Errors
+
+If your request is not authenticated correctly, the API returns one of the following errors:
+
+| Scenario | HTTP Status | Typical Error Message |
+|---|---|---|
+| API key is present but invalid | `401 Unauthorized` | `"Invalid API key"` |
+| `apikey` header is missing entirely | `400 Bad Request` or `401 Unauthorized` | `"Missing API key"` |
+
+Both errors mean the request was rejected before it reached any business logic. Double-check that:
+
+1. You are using the correct key for the environment (UAT key → UAT URL, Production key → Production URL).
+2. The header name is exactly `apikey` (all lowercase, no hyphens).
+3. You have not accidentally included extra whitespace around the key value.
+
+For a full list of error codes and recommended handling strategies, see the [Error Reference](/api-reference/errors).

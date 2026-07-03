@@ -1,0 +1,92 @@
+---
+title: "AddisPay API Error Codes and Troubleshooting"
+sidebarTitle: "Errors"
+description: "HTTP status codes and error responses from the AddisPay API. Learn what each error means and how to resolve it."
+---
+
+AddisPay returns standard HTTP status codes for every API response. Successful requests return a `2xx` status code. When something goes wrong, the API returns a `4xx` or `5xx` status code alongside a JSON body that describes the issue so you can diagnose and fix it quickly.
+
+## Error Response Format
+
+All error responses from AddisPay follow the same JSON structure:
+
+```json Error response
+{
+  "message": "Invalid API key",
+  "status": "error"
+}
+```
+
+Use the `message` field for human-readable context and the `status` field to programmatically detect failure states in your integration.
+
+## HTTP Status Codes
+
+| Status Code | Meaning | Common Cause |
+|---|---|---|
+| 200 | Success | Request completed successfully |
+| 400 | Bad Request | Missing required fields or invalid data format |
+| 401 | Unauthorized | Invalid or missing API key |
+| 409 | Conflict | Duplicate `tx_ref` — this transaction reference already exists |
+| 422 | Unprocessable Entity | Validation error on request body |
+| 500 | Server Error | AddisPay internal error — contact support if this persists |
+
+## Common Errors and Fixes
+
+<AccordionGroup>
+  <Accordion title="401 Unauthorized — Invalid API key">
+    Your request was rejected because the API key you provided could not be authenticated.
+
+    To resolve this:
+    - Verify that you are passing the correct key in the `apikey` request header.
+    - Confirm you are using the right key for your environment — your **UAT key** will not work in Production, and vice versa.
+    - If you suspect your key has been rotated or revoked, regenerate a new one from the AddisPay dashboard and update your configuration.
+  </Accordion>
+
+  <Accordion title="401 Unauthorized — Missing API key">
+    Your request did not include an API key at all, so AddisPay could not authenticate it.
+
+    To resolve this:
+    - Ensure every request includes the `apikey` header.
+    - Double-check that the header name is spelled exactly `apikey` — all lowercase. Header names are case-sensitive in some environments.
+
+    ```http
+    apikey: your-api-key-here
+    ```
+  </Accordion>
+
+  <Accordion title="409 Conflict — Duplicate transaction reference">
+    The `tx_ref` value you submitted has already been used in a previous payment order. AddisPay enforces uniqueness on `tx_ref` to prevent accidental duplicate charges.
+
+    To resolve this:
+    - Generate a new, globally unique `tx_ref` for every payment order you create.
+    - A reliable pattern is to combine an order ID with a timestamp or a UUID — for example, `ORDER-1710000000000` or `ORDER-abc123-1710000000000`.
+    - Never reuse a `tx_ref` from a previous successful or failed transaction.
+  </Accordion>
+
+  <Accordion title="400 Bad Request — Missing required fields">
+    Your request body is incomplete or contains fields in an unexpected format.
+
+    To resolve this:
+    - Ensure your request includes all required fields: `tx_ref`, `total_amount`, `nonce`, and `order_detail`.
+    - Confirm that numeric fields are sent as the correct data type and that no required string fields are `null` or empty.
+    - See the [Create Order](/api-reference/create-order) reference for the full list of required and optional fields.
+  </Accordion>
+</AccordionGroup>
+
+## Retry Strategy
+
+How you retry depends on the class of error you receive:
+
+- **4xx errors** — Fix the request before retrying. The same malformed or unauthorized request will fail again immediately. Identify the root cause using the `message` field, correct your request, and then resubmit.
+- **5xx errors** — These indicate a problem on AddisPay's side. Implement exponential backoff retries (for example, wait 1 s, then 2 s, then 4 s) and limit the total number of retry attempts to avoid overwhelming the server.
+- **Duplicate `tx_ref` (409)** — Do not retry with the same `tx_ref`. Generate a new unique transaction reference and submit a fresh order.
+
+<Tip>
+  If you receive persistent `5xx` errors, check the AddisPay status page or contact support — the issue may be a platform-wide incident rather than a problem with your integration.
+</Tip>
+
+## Related Resources
+
+<Card title="Authentication" icon="key" href="/api-reference/authentication">
+  Learn how to authenticate requests and manage your API keys correctly to avoid `401` errors.
+</Card>

@@ -1,0 +1,111 @@
+---
+title: "Handle Payment Events with Webhooks"
+sidebarTitle: "Webhooks"
+description: "Receive real-time payment status notifications from AddisPay. Set up a webhook endpoint to reliably track payment events."
+---
+
+Webhooks are server-to-server HTTP callbacks that AddisPay fires whenever a payment event occurs. When a customer completes, fails, or cancels a payment, AddisPay sends an HTTP `POST` request directly to your server — no browser involvement required. This makes webhooks the most reliable way to track payment outcomes, because they work even if the customer closes their browser, loses their connection, or navigates away before being redirected back to your site.
+
+## How AddisPay Webhooks Work
+
+When you call `/checkout-api/v1/create-order`, you include a set of callback URLs in the request body. AddisPay stores these URLs alongside the order. When a payment event occurs for that order, AddisPay makes an HTTP `POST` request to the matching URL with the payment details in the request body.
+
+You control the URLs — they point to endpoints on your own server that you implement to handle each event type.
+
+## Callback URL Types
+
+| URL Field | When AddisPay calls it |
+|---|---|
+| `success_url` | Payment completed successfully |
+| `error_url` | Payment failed or encountered an error |
+| `cancel_url` | The customer cancelled the payment |
+| `redirect_url` | The page the customer's browser is redirected to after the payment flow ends — this is a browser redirect, not a server callback |
+
+Set all four URLs when creating an order so that every possible outcome is handled. The `redirect_url` controls where the customer lands in their browser; the other three receive server-side POST requests from AddisPay.
+
+## Setting Up Your Webhook Endpoint
+
+<Steps>
+  <Step title="Create an Endpoint on Your Server">
+    Add a route to your server that accepts `POST` requests from AddisPay. Read the event payload, update your database, and always respond with HTTP `200` to acknowledge receipt.
+
+    ```javascript webhook-handler.js
+    // Example: Express.js webhook handler
+    app.post("/webhooks/addispay", express.json(), (req, res) => {
+      const { tx_ref, status, amount, currency } = req.body;
+
+      // Verify the payment status
+      if (status === "success") {
+        // Update your database, fulfill the order
+        console.log(`Payment confirmed: ${tx_ref} for ${amount} ${currency}`);
+      } else if (status === "failed") {
+        // Handle failure — notify the customer
+        console.log(`Payment failed: ${tx_ref}`);
+      }
+
+      // Always return 200 to acknowledge receipt
+      res.status(200).json({ received: true });
+    });
+    ```
+
+    Returning a non-`200` status causes AddisPay to treat the delivery as failed and retry.
+  </Step>
+
+  <Step title="Pass Your Endpoint URLs When Creating an Order">
+    Include your webhook endpoint URLs in the `success_url`, `error_url`, and `cancel_url` fields of the `create-order` payload. AddisPay records these at order creation time and uses them for all subsequent callbacks on that order.
+
+    ```javascript create-order-with-webhooks.js
+    const response = await fetch(`${BASE_URL}/checkout-api/v1/create-order`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": API_KEY
+      },
+      body: JSON.stringify({
+        tx_ref: "ORDER-" + Date.now(),
+        total_amount: "250.00",
+        currency: "ETB",
+        nonce: crypto.randomUUID(),
+        first_name: "Tigist",
+        last_name: "Alemu",
+        email: "tigist@example.com",
+        phone_number: "+251922345678",
+        order_reason: "Product purchase",
+        redirect_url: "https://yoursite.com/payment/return",
+        success_url: "https://yoursite.com/webhooks/addispay/success",
+        error_url: "https://yoursite.com/webhooks/addispay/error",
+        cancel_url: "https://yoursite.com/webhooks/addispay/cancel",
+        order_detail: {}
+      })
+    });
+    ```
+  </Step>
+
+  <Step title="Test Your Webhook in the Sandbox">
+    Use the UAT environment at `https://uat.api.addispay.et` to trigger real webhook deliveries against your development server. Complete test payments using the sandbox credentials from your AddisPay Dashboard, and confirm that your endpoint receives the callback, processes the payload, and returns `200`.
+
+    If your local server isn't publicly accessible, use a tunnelling tool like [ngrok](https://ngrok.com) to expose it temporarily so AddisPay can reach it during testing.
+  </Step>
+</Steps>
+
+## Best Practices
+
+- **Always return HTTP 200** to acknowledge receipt, even if you encounter a processing error on your side. Log the error and handle it asynchronously so AddisPay doesn't retry unnecessarily.
+- **Validate `tx_ref` against your database** before fulfilling any order. Check that the reference exists, matches the expected amount and currency, and hasn't already been fulfilled.
+- **Handle duplicate deliveries idempotently** — AddisPay may deliver the same event more than once. Store the `tx_ref` values you've already processed and skip re-processing if you see one again.
+- **Use HTTPS endpoints** for all your callback URLs. Plaintext HTTP endpoints are not supported and would expose payment data in transit.
+
+<Warning>
+  Do not rely solely on browser redirects for order fulfillment. If the customer closes their browser or loses connectivity after payment, the redirect to your `redirect_url` may never happen. Webhook callbacks are the reliable source of truth for payment status.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Create Order API Reference" icon="code" href="/api-reference/create-order">
+    See the full parameter list for `/checkout-api/v1/create-order`, including all callback URL fields and response schema.
+  </Card>
+  <Card title="Webhooks Reference" icon="webhook" href="/api-reference/webhooks-reference">
+    Explore the complete webhook payload schema, event types, retry behaviour, and delivery guarantees.
+  </Card>
+</CardGroup>

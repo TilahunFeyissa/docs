@@ -1,0 +1,83 @@
+{
+  "projectType": "api-service",
+  "projectName": "AddisPay",
+  "projectDescription": "Ethiopia's payment gateway platform that enables businesses to accept online payments via cards, mobile money, and bank transfers through a unified API.",
+  "theme": "luma",
+  "primaryColor": "#fca31c",
+  "lightColor": "#04a46c",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "docs/introduction",
+              "docs/quickstart"
+            ]
+          },
+          {
+            "group": "Integration Guides",
+            "pages": [
+              "docs/hosted-checkout",
+              "docs/custom-checkout",
+              "docs/webhooks"
+            ]
+          },
+          {
+            "group": "Testing & Going Live",
+            "pages": [
+              "docs/sandbox",
+              "docs/go-live"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/overview",
+              "api-reference/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api-reference/create-order",
+              "api-reference/initiate-payment"
+            ]
+          },
+          {
+            "group": "Resources",
+            "pages": [
+              "api-reference/errors",
+              "api-reference/webhooks-reference"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Unified payment API supporting cards, mobile money, and bank transfers",
+    "Hosted Checkout — redirect users to a secure AddisPay-hosted payment page",
+    "Custom Checkout — build your own payment UI with full control over UX",
+    "Real-time webhook notifications for payment events and status updates",
+    "Sandbox (UAT) environment for safe integration testing",
+    "PCI DSS compliant infrastructure",
+    "Merchant dashboard for transaction monitoring, API key management, and webhook configuration"
+  ],
+  "publicApiSurface": [
+    "POST /checkout-api/v1/create-order",
+    "Hosted Checkout redirect flow: {checkout_url}/{uuid}",
+    "Custom Checkout initiate payment endpoint",
+    "Webhook event callbacks: success_url, error_url, cancel_url, redirect_url",
+    "UAT base URL: https://uat.api.addispay.et",
+    "Production base URL: https://api.addispay.et"
+  ]
+}

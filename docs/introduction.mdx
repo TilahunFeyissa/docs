@@ -1,0 +1,49 @@
+---
+title: "AddisPay: Accept Payments in Ethiopia"
+sidebarTitle: "Introduction"
+description: "AddisPay is Ethiopia's payment gateway for cards, mobile money, and bank transfers. Learn what you can build with our API."
+---
+
+AddisPay is Ethiopia's leading payment gateway, built for developers and businesses that need to accept online payments seamlessly. Whether you're building a web app, a mobile app, or an e-commerce storefront, AddisPay gives you a single REST API to collect payments via cards, mobile money, and bank transfers — all from one integration.
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Multiple Payment Methods" icon="credit-card">
+    Accept cards, mobile money, and bank transfers through a single, unified API — no separate integrations required.
+  </Card>
+  <Card title="Hosted Checkout" icon="window">
+    Redirect customers to a secure, AddisPay-hosted payment page. No card data ever touches your servers, and integration takes minutes.
+  </Card>
+  <Card title="Real-time Webhooks" icon="bell">
+    Receive instant HTTP notifications whenever a payment status changes — successful, failed, or cancelled — so your system stays in sync automatically.
+  </Card>
+  <Card title="PCI DSS Compliant" icon="shield-check">
+    AddisPay handles all sensitive card data in a PCI DSS-certified environment, keeping compliance burden off your servers.
+  </Card>
+</CardGroup>
+
+## Prerequisites
+
+Before you start integrating, make sure you have the following in place:
+
+1. **An AddisPay merchant account** — [Sign up for free](https://uat.dashboard.addispay.et/signup) if you don't have one yet.
+2. **Basic understanding of REST APIs** — You'll be making HTTP requests with JSON payloads and reading JSON responses.
+3. **A server-side environment** — Use any backend runtime you're comfortable with: Node.js, Python, PHP, Go, Ruby, or similar. Client-side-only apps cannot safely handle API keys.
+
+## Integration Paths
+
+AddisPay supports two integration patterns. Choose the one that best fits your product and the level of UI control you need.
+
+<CardGroup cols={2}>
+  <Card title="Hosted Checkout" icon="window" href="/docs/hosted-checkout">
+    Redirect your users to AddisPay's payment page to complete the transaction. AddisPay handles the entire payment UI, keeping your integration surface small and security requirements minimal.
+  </Card>
+  <Card title="Custom Checkout" icon="palette" href="/docs/custom-checkout">
+    Build and fully control your own checkout interface. Your UI, your branding — powered by the same AddisPay API under the hood.
+  </Card>
+</CardGroup>
+
+<Note>
+  AddisPay operates a UAT (sandbox) environment at `uat.api.addispay.et` for safe testing before going live. All development and QA work should target this environment so no real money is moved.
+</Note>

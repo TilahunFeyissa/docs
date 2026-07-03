@@ -1,0 +1,95 @@
+---
+title: "AddisPay REST API Reference"
+sidebarTitle: "Overview"
+description: "Complete reference for the AddisPay payment API. Base URLs, versioning, request format, and response conventions."
+---
+
+The AddisPay API is a REST-based payment gateway built for Ethiopian businesses. Use it to create payment orders, process payments, and receive real-time callbacks when a transaction completes. All API functionality is exposed through versioned endpoints — the current version is **v1**.
+
+## Base URLs
+
+Every request you make must be directed to the correct base URL for your environment. Use the UAT environment for development and testing, and switch to the Production URL only when you are ready to accept real payments.
+
+| Environment | Base URL |
+|---|---|
+| UAT (Sandbox) | `https://uat.api.addispay.et` |
+| Production | `https://api.addispay.et` |
+
+<Note>
+  Your UAT and Production API keys are different. Make sure your base URL and API key always come from the same environment.
+</Note>
+
+## Request Format
+
+All requests to the AddisPay API must:
+
+- Use **HTTPS** — plain HTTP requests are rejected.
+- Send a **JSON body** with the `Content-Type: application/json` header.
+- Include your **API key** in the `apikey` request header.
+
+```http
+POST /checkout-api/v1/create-order HTTP/1.1
+Host: uat.api.addispay.et
+Content-Type: application/json
+apikey: YOUR_API_KEY
+```
+
+Replace `YOUR_API_KEY` with the key you copied from your [AddisPay dashboard](https://uat.dashboard.addispay.et). See [Authentication](/api-reference/authentication) for full details on obtaining and securing your key.
+
+## Response Format
+
+Every response from the AddisPay API is a JSON object. A successful request returns an HTTP `200 OK` status alongside a payload specific to the endpoint you called.
+
+**Example success response — `create-order`:**
+
+```json
+{
+  "checkout_url": "https://checkout.addispay.et/pay/abc123",
+  "uuid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `checkout_url` | string | The hosted payment page URL. Redirect your customer here to complete payment. |
+| `uuid` | string | A unique identifier for this order. Use it to track and reconcile the transaction. |
+
+**Error responses** return a non-`200` HTTP status code and a JSON body that describes what went wrong:
+
+```json
+{
+  "error": "Invalid API key",
+  "status": 401
+}
+```
+
+Refer to the [Error Reference](/api-reference/errors) page for a complete list of error codes and how to handle them.
+
+## Available Endpoints
+
+<CardGroup cols={2}>
+  <Card
+    title="Create Order"
+    icon="cart-plus"
+    href="/api-reference/create-order"
+  >
+    `POST /checkout-api/v1/create-order`
+
+    Initialise a new payment order and receive a hosted `checkout_url` to redirect your customer to.
+  </Card>
+  <Card
+    title="Initiate Payment"
+    icon="money-bill-wave"
+    href="/api-reference/initiate-payment"
+  >
+    `POST /checkout-api/v1/initiate-payment`
+
+    Programmatically initiate a payment against an existing order.
+  </Card>
+</CardGroup>
+
+## Rate Limits & Versioning
+
+The AddisPay API is currently on **version 1 (v1)**, reflected in every endpoint path under `/checkout-api/v1/`. When breaking changes are introduced in a future version, the version segment will be incremented and the previous version will be supported for a deprecation period.
+
+Rate limits are configured per account. Contact [AddisPay support](https://addispay.et) if you need higher throughput limits or have questions about your current allocation.

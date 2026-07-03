@@ -1,0 +1,97 @@
+---
+title: "Launch Your AddisPay Integration in Production"
+sidebarTitle: "Go Live"
+description: "Complete your business profile, request production access, and switch from sandbox to live payments with AddisPay."
+---
+
+Once your integration is fully tested in the sandbox, you can request production access. AddisPay's team reviews your business profile before granting live credentials, so make sure everything is in order before you apply.
+
+## Prerequisites Before Going Live
+
+Confirm all of the following before you submit your production access request:
+
+- Your sandbox integration is complete and all payment flows have been tested end-to-end
+- Your application uses **HTTPS** for all callback URLs (`success_url`, `error_url`, `cancel_url`, `redirect_url`)
+- Your webhook handler is deployed, publicly accessible, and returns `200 OK` on receipt
+- Error handling is implemented for all callback types — including failures and cancellations
+
+## Steps to Go Live
+
+<Steps>
+  <Step title="Complete Your Business Profile">
+    Log in to the UAT dashboard at [uat.dashboard.addispay.et](https://uat.dashboard.addispay.et) and navigate to your **Business Profile** settings. Fill in all required details, including:
+
+    - Company name and legal registration
+    - Business address and contact information
+    - Website URL and industry category
+    - Any supporting documentation requested in the form
+
+    Save your profile before proceeding to the next step.
+  </Step>
+
+  <Step title="Request Production Access">
+    Inside your dashboard, navigate to the **Production Access** section and submit your application. Review your business details one final time before sending — incomplete submissions delay approval.
+  </Step>
+
+  <Step title="Wait for Approval">
+    The AddisPay team will review your submission and verify your business details. You'll receive confirmation by email once your account is approved.
+
+    <Info>
+      Approval times vary. Contact AddisPay support if you haven't heard back within 3 business days.
+    </Info>
+  </Step>
+
+  <Step title="Retrieve Production Credentials">
+    After approval, log in to the production dashboard at [dashboard.addispay.et](https://dashboard.addispay.et) and open the **API / Developer Settings** section. Copy your production API key and store it securely.
+  </Step>
+
+  <Step title="Switch Your Configuration">
+    Update your application's base URL and API key to the production values:
+
+    ```javascript production-config.js
+    // Before (UAT)
+    // const BASE_URL = "https://uat.api.addispay.et";
+    // const API_KEY = "YOUR_UAT_API_KEY";
+
+    // After (Production)
+    const BASE_URL = "https://api.addispay.et";
+    const API_KEY = "YOUR_PRODUCTION_API_KEY";
+    ```
+
+    No other code changes are required — the API contract is identical between environments.
+
+    <Warning>
+      Keep your production API key secret. Store it in environment variables, never in source code or version control.
+    </Warning>
+  </Step>
+
+  <Step title="Run a Live Test Transaction">
+    Process a small real transaction through your production setup to confirm everything is working correctly end-to-end. Verify that:
+
+    - The order is created and you receive a valid checkout URL
+    - The payment completes and your `success_url` callback fires
+    - Your fulfillment logic executes as expected
+  </Step>
+</Steps>
+
+## Production Checklist
+
+Use this checklist as a final review before you open your integration to real users:
+
+<Check>All sandbox payment flows (success, failure, cancellation) have been tested</Check>
+<Check>All callback URLs use HTTPS and are publicly accessible</Check>
+<Check>Webhook handler is deployed and returns `200 OK`</Check>
+<Check>Production API key is stored in an environment variable, not in source code</Check>
+<Check>Base URL is set to `https://api.addispay.et`</Check>
+<Check>Error handling covers declined payments, network timeouts, and unexpected callbacks</Check>
+<Check>A live test transaction has been processed and verified end-to-end</Check>
+<Check>Monitoring and alerting are in place for payment failures</Check>
+
+<CardGroup cols={2}>
+  <Card title="Sandbox Testing" icon="flask" href="/docs/sandbox">
+    Review the sandbox guide to make sure your integration is fully tested before going live.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Explore the full API reference for request parameters, response shapes, and error codes.
+  </Card>
+</CardGroup>

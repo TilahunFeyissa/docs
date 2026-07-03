@@ -1,0 +1,134 @@
+---
+title: "Build a Custom Checkout with AddisPay"
+sidebarTitle: "Custom Checkout"
+description: "Use AddisPay's API to build a fully custom payment experience. Full control over your checkout UI and flow."
+---
+
+Custom Checkout lets you design and build your own payment UI while AddisPay handles the underlying payment processing. Your application controls every pixel of the checkout experience — the layout, branding, field order, and user flow — and calls AddisPay's API to process the payment once the customer is ready. This is the right integration path when your product requires a fully native, seamless checkout that matches your design system exactly.
+
+## When to Use Custom Checkout
+
+| | Hosted Checkout | Custom Checkout |
+|---|---|---|
+| **Setup time** | Minutes | Hours to days |
+| **UI control** | AddisPay's page | Full control |
+| **PCI scope** | Minimal | Higher — follow AddisPay's guidelines |
+| **Best for** | Quick integrations, MVPs | Branded products, native apps |
+| **Code required** | Minimal | Significant |
+
+Choose Custom Checkout when you need to own the full user experience. If you want the fastest path to accepting payments, see the [Hosted Checkout](/docs/hosted-checkout) guide instead.
+
+## Step-by-Step Integration
+
+<Steps>
+  <Step title="Configure Your Constants">
+    Set your API key and the base URL for the environment you're targeting. Use the UAT environment for all development and testing, then switch to Production when you go live.
+
+    <CodeGroup>
+      ```javascript UAT
+      // constants.js
+      const BASE_URL = "https://uat.api.addispay.et";
+      const API_KEY = "YOUR_UAT_API_KEY";
+      ```
+
+      ```javascript Production
+      // constants.js
+      const BASE_URL = "https://api.addispay.et";
+      const API_KEY = "YOUR_PRODUCTION_API_KEY";
+      ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Create an Order">
+    Before collecting any payment details from the customer, create an order on AddisPay's platform. Send a `POST` request to `/checkout-api/v1/create-order` with your API key in the `apikey` header. The response returns a `checkout_url` and a `uuid` that you'll use in the next step to initiate the payment.
+
+    ```javascript create-order.js
+    const response = await fetch(`${BASE_URL}/checkout-api/v1/create-order`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": API_KEY
+      },
+      body: JSON.stringify({
+        tx_ref: "CUSTOM-" + Date.now(),
+        total_amount: "500.00",
+        currency: "ETB",
+        nonce: crypto.randomUUID(),
+        first_name: "Dawit",
+        last_name: "Tesfaye",
+        email: "dawit@example.com",
+        phone_number: "+251933456789",
+        order_reason: "Service payment",
+        redirect_url: "https://yoursite.com/payment/return",
+        success_url: "https://yoursite.com/payment/success",
+        error_url: "https://yoursite.com/payment/error",
+        cancel_url: "https://yoursite.com/payment/cancel",
+        order_detail: {}
+      })
+    });
+
+    const { checkout_url, uuid } = await response.json();
+    ```
+
+    Store the `uuid` — you'll pass it to the initiate-payment call to link the collected payment details to this order.
+  </Step>
+
+  <Step title="Initiate the Payment">
+    Once your UI has collected the customer's payment details, submit them to AddisPay by calling `/checkout-api/v1/initiate-payment`. Pass the `uuid` returned by `create-order` to associate the payment with the correct order.
+
+    ```javascript initiate-payment.js
+    // After collecting payment details in your UI
+    const paymentResponse = await fetch(`${BASE_URL}/checkout-api/v1/initiate-payment`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": API_KEY
+      },
+      body: JSON.stringify({
+        uuid: uuid,
+        payment_method: "card",  // or "mobile_money", "bank_transfer"
+        // additional payment details based on method
+      })
+    });
+
+    const paymentData = await paymentResponse.json();
+    ```
+
+    The exact fields required alongside `uuid` depend on the selected `payment_method`. Refer to the [API Reference](/api-reference/overview) for a full parameter list for each payment method.
+  </Step>
+
+  <Step title="Handle the Result">
+    After AddisPay processes the payment, it fires server-to-server callbacks to your `success_url` or `error_url` and redirects the customer to your `redirect_url`. In your callback handlers, update your order status in the database and take any fulfillment actions (send confirmation emails, provision access, ship goods, etc.).
+
+    Always verify the `tx_ref` in the callback payload against your own records before fulfilling an order — never rely solely on the response from the `initiate-payment` call.
+  </Step>
+</Steps>
+
+## Supported Payment Methods
+
+AddisPay supports the following payment methods in the Custom Checkout flow:
+
+- **Cards** — Visa, Mastercard, and local debit/credit cards
+- **Mobile Money** — payments via mobile wallet providers available in Ethiopia
+- **Bank Transfers** — direct bank account transfers
+
+Pass the appropriate value in the `payment_method` field when calling `initiate-payment`, and include the method-specific fields the API requires.
+
+<Note>
+  Your checkout page must use HTTPS. Never pass raw card numbers to your server — use AddisPay's payment fields so that sensitive card data is handled in a PCI-compliant way and never touches your infrastructure.
+</Note>
+
+<Tip>
+  Implement webhooks to receive server-to-server payment confirmations, independent of the user's browser. This is the most reliable way to track payment outcomes in your system.
+</Tip>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Set Up Webhooks" icon="webhook" href="/docs/webhooks">
+    Receive server-to-server payment notifications so you can fulfill orders reliably without depending on the customer's browser.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    See the full parameter lists, response schemas, and error codes for every AddisPay endpoint.
+  </Card>
+</CardGroup>

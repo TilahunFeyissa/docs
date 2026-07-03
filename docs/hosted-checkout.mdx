@@ -1,0 +1,113 @@
+---
+title: "Accept Payments with Hosted Checkout"
+sidebarTitle: "Hosted Checkout"
+description: "Redirect customers to AddisPay's secure hosted payment page. The simplest way to integrate payments into your application."
+---
+
+Hosted Checkout is AddisPay's pre-built, secure payment page. Instead of building your own payment UI, you redirect customers to a page that AddisPay hosts and maintains. AddisPay handles all payment form rendering, input validation, and PCI DSS compliance — your application never touches raw card data. You only need a few lines of code to go live.
+
+## How It Works
+
+1. **Create an order** — your server calls AddisPay's API and receives a `checkout_url` and a `uuid` identifying the payment session.
+2. **Redirect the user** — you send the customer to `{checkout_url}/{uuid}`, where they complete their payment on AddisPay's secure page.
+3. **Receive the result** — AddisPay redirects the user back to your `redirect_url` and fires server-side callbacks to your `success_url` or `error_url` based on the payment outcome.
+
+## Step-by-Step Integration
+
+<Steps>
+  <Step title="Configure Your Constants">
+    Set your API key and the base URL for the environment you're targeting. Use the UAT environment for all development and testing, then switch to Production when you go live.
+
+    <CodeGroup>
+      ```javascript UAT
+      // constants.js
+      const BASE_URL = "https://uat.api.addispay.et";
+      const API_KEY = "YOUR_UAT_API_KEY";
+      ```
+
+      ```javascript Production
+      // constants.js
+      const BASE_URL = "https://api.addispay.et";
+      const API_KEY = "YOUR_PRODUCTION_API_KEY";
+      ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Create an Order">
+    Send a `POST` request to `/checkout-api/v1/create-order`, passing your API key in the `apikey` header. The response contains a `checkout_url` and a `uuid` — you need both to build the redirect URL in the next step.
+
+    ```javascript create-order.js
+    const response = await fetch(`${BASE_URL}/checkout-api/v1/create-order`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": API_KEY
+      },
+      body: JSON.stringify({
+        tx_ref: "ORDER-" + Date.now(),
+        total_amount: "250.00",
+        currency: "ETB",
+        nonce: crypto.randomUUID(),
+        first_name: "Tigist",
+        last_name: "Alemu",
+        email: "tigist@example.com",
+        phone_number: "+251922345678",
+        order_reason: "Product purchase",
+        redirect_url: "https://yoursite.com/payment/return",
+        success_url: "https://yoursite.com/payment/success",
+        error_url: "https://yoursite.com/payment/error",
+        cancel_url: "https://yoursite.com/payment/cancel",
+        order_detail: { product_id: "PROD-42" }
+      })
+    });
+
+    const { checkout_url, uuid } = await response.json();
+    ```
+
+    | Field | Description |
+    |---|---|
+    | `tx_ref` | Your unique reference for this transaction |
+    | `total_amount` | Amount to charge, as a string |
+    | `currency` | Currency code — use `ETB` for Ethiopian Birr |
+    | `nonce` | A unique random string to prevent replay attacks |
+    | `redirect_url` | Where to send the user after the payment flow ends |
+    | `success_url` | Server callback URL called on successful payment |
+    | `error_url` | Server callback URL called on failed payment |
+    | `cancel_url` | Server callback URL called when the user cancels |
+  </Step>
+
+  <Step title="Redirect the User">
+    Combine `checkout_url` and `uuid` to build the full payment page URL, then redirect the customer to it.
+
+    ```javascript redirect.js
+    // Redirect to AddisPay hosted payment page
+    window.location.href = `${checkout_url}/${uuid}`;
+    ```
+
+    The customer lands on AddisPay's secure, branded payment page and completes their payment there. After the payment flow finishes — whether it succeeds, fails, or is cancelled — AddisPay redirects the user back to the `redirect_url` you specified and fires the appropriate server callback.
+  </Step>
+</Steps>
+
+## Handling the Response
+
+When the payment flow completes, AddisPay communicates the result in two ways:
+
+- **Browser redirect** — the customer is sent back to your `redirect_url`. Use this to show a confirmation or error page.
+- **Server callbacks** — AddisPay makes a server-to-server HTTP request to your `success_url` or `error_url`. Use these to update your database and fulfill the order.
+
+When a user lands on your `redirect_url`, confirm the payment status by checking against your database (which should have been updated by the server callback) before displaying a confirmation message. Never fulfill an order based on the browser redirect alone.
+
+<Tip>
+  Use webhooks alongside callbacks for reliable payment confirmation — callbacks depend on the user's browser returning to your site. A server-side webhook ensures you receive the payment result even if the customer closes their browser mid-flow.
+</Tip>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Set Up Webhooks" icon="webhook" href="/docs/webhooks">
+    Receive server-to-server payment notifications so you never miss an event, even when the user's browser doesn't return to your site.
+  </Card>
+  <Card title="Create Order API Reference" icon="code" href="/api-reference/create-order">
+    Explore the full list of parameters, response fields, and error codes for the `/checkout-api/v1/create-order` endpoint.
+  </Card>
+</CardGroup>
